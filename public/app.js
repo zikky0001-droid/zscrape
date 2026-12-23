@@ -4,7 +4,7 @@
    ================================================================ */
 
 const STORAGE_KEY = 'devzikky.encrypted-panel-registry.v1';
-const APP_VERSION = '1.4.0';
+const APP_VERSION = '1.0.0';
 const state = {
   accessKey: '',
   panels: [],
