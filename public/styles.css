@@ -380,3 +380,29 @@ html.reduce-motion *, html.reduce-motion *::before, html.reduce-motion *::after 
 .row-actions { display: flex; flex-wrap: wrap; gap: 5px; }
 .panel-mini-card .panel-mini-head small { overflow-wrap: anywhere; }
 .form-message { color: var(--amber); font-size: .68rem; }
+
+
+/* Request builder additions */
+[hidden] { display: none !important; }
+.form-field textarea,
+.custom-script-field textarea,
+#request-headers,
+#request-body,
+#extraction-script {
+  display: block;
+  width: 100%;
+  min-height: 104px;
+  padding: 12px 13px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  color: var(--text);
+  background: var(--bg-soft);
+  font-family: var(--mono);
+  font-size: .72rem;
+  line-height: 1.6;
+  resize: vertical;
+}
+.custom-script-field { margin-top: 18px; }
+.request-method-field { margin-top: 16px; }
+#post-request-fields { margin-top: 16px; }
+#post-request-fields .form-field { min-width: 0; }

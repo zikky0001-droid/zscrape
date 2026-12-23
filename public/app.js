@@ -234,7 +234,7 @@ async function addPanel(event) {
     username: String(form.get('username') || '').trim(),
     password: String(form.get('password') || ''),
     hostFingerprint: '',
-    workerRoot: '/devzikky-worker',
+    workerRoot: String(form.get('workerRoot') || '/').trim() || '/',
     sftpStatus: 'untested',
     workerStatus: 'unknown',
     lastChecked: null,
@@ -323,8 +323,10 @@ async function workerRequest(panel, workerPath, method = 'GET', payload = {}, li
   else if (workerPath.startsWith('/v1/jobs/') && workerPath.endsWith('/retry')) { action='retry'; body.id=workerPath.split('/')[3]; }
   else if (workerPath.startsWith('/v1/jobs/')) { action='job'; body.id=workerPath.split('/')[3]; }
   else if (workerPath === '/v1/logs') action='logs';
+  else if (workerPath === '/v1/files') { action='files'; body.id=payload.id; }
+  else if (workerPath === '/v1/file-chunk') { action='file-chunk'; body={...payload}; }
   else throw new Error('Unsupported panel operation.');
-  return api('/api/sftp/bridge',{method:'POST',body:JSON.stringify({action,panel:{host:panel.host,port:panel.port,username:panel.username,password:panel.password,hostFingerprint:panel.hostFingerprint},...body})});
+  return api('/api/sftp/bridge',{method:'POST',body:JSON.stringify({action,panel:{host:panel.host,port:panel.port,username:panel.username,password:panel.password,hostFingerprint:panel.hostFingerprint,workerRoot:panel.workerRoot || '/'},...body})});
 }
 
 async function checkPanel(id) {
@@ -335,13 +337,15 @@ async function checkPanel(id) {
   try {
     const status = await workerRequest(panel, '/v1/status', 'GET');
     panel.workerStatus = status.status === 'online' ? 'online' : 'offline';
+    if (status.workerRoot) panel.workerRoot = status.workerRoot;
     panel.resourceSnapshot = status;
     panel.lastChecked = new Date().toISOString();
     panel.workerVersion = status.version;
+    panel.workerError = status.reason || '';
     panel.engineAvailability = status.engines;
     panel.queueSnapshot = status.concurrency;
   } catch (error) {
-    panel.workerStatus = /401|Unauthorized|Invalid worker access key/i.test(error.message) ? 'auth-error' : 'offline';
+    panel.workerStatus = /401|Unauthorized|Invalid worker access key/i.test(error.message) ? 'auth-error' : (panel.sftpStatus === 'online' ? 'unreachable' : 'offline');
     panel.workerError = error.message;
     panel.lastChecked = new Date().toISOString();
   }
@@ -377,7 +381,9 @@ async function refreshAll() {
     const panelResults = await Promise.allSettled(state.panels.map(async panel => {
       const status = await workerRequest(panel, '/v1/status', 'GET');
       panel.workerStatus = status.status === 'online' ? 'online' : 'offline';
+      if (status.workerRoot) panel.workerRoot = status.workerRoot;
       panel.resourceSnapshot = status;
+      panel.workerError = status.reason || '';
       panel.queueSnapshot = status.concurrency;
       panel.lastChecked = new Date().toISOString();
       const jobs = await loadPanelJobs(panel);
@@ -388,8 +394,8 @@ async function refreshAll() {
       if (result.status === 'fulfilled') merged.push(...result.value);
       else {
         const panel = state.panels[index];
-        panel.workerStatus = 'offline';
-        panel.workerError = result.reason?.message || 'Worker unreachable.';
+        panel.workerStatus = panel.sftpStatus === 'online' ? 'unreachable' : 'offline';
+        panel.workerError = result.reason?.message || 'Worker status could not be read through SFTP.';
         panel.lastChecked = new Date().toISOString();
       }
     });
@@ -407,6 +413,21 @@ async function refreshAll() {
 function selectedEngine() { return $('input[name="engine"]:checked')?.value || 'puppeteer'; }
 function selectedPanel() { return getPanel($('#job-panel').value); }
 
+function parseRequestHeaders() {
+  const raw = $('#request-headers')?.value.trim() || '';
+  if (!raw) return {};
+  let headers;
+  try { headers = JSON.parse(raw); } catch { throw new Error('Request headers must be valid JSON.'); }
+  if (!headers || typeof headers !== 'object' || Array.isArray(headers)) throw new Error('Request headers must be a JSON object.');
+  const safe = {};
+  for (const [name, value] of Object.entries(headers).slice(0, 30)) {
+    if (!/^[!#$%&'*+.^_`|~0-9A-Za-z-]{1,80}$/.test(name)) throw new Error(`Invalid header name: ${name}`);
+    if (/^(host|cookie|origin|referer|content-length|connection|upgrade|proxy-)/i.test(name)) throw new Error(`Header is controlled by the browser and cannot be set: ${name}`);
+    safe[name] = String(value).slice(0, 2000);
+  }
+  return safe;
+}
+
 async function submitJob(urlOverride = '') {
   const panel = selectedPanel();
   if (!panel) throw new Error('Add and select an online panel first.');
@@ -416,7 +437,12 @@ async function submitJob(urlOverride = '') {
     url,
     engine: selectedEngine(),
     options: {
+      method: $('#request-method').value,
+      headers: parseRequestHeaders(),
+      body: $('#request-body').value.slice(0, 100000),
+      extractionScript: $('#extraction-script').value.slice(0, 12000),
       includeText: $('#extract-text').checked,
+      includeLinks: $('#extract-links').checked,
       includeHtml: $('#extract-html').checked,
       screenshot: $('#extract-screenshot').checked,
       maxLinks: Math.max(0, Math.min(150, Number($('#max-links').value) || 0)),
@@ -431,13 +457,13 @@ async function submitJob(urlOverride = '') {
   goToPage('jobs');
 }
 
-async function runDuckDuckGoTest() {
+async function runSmokeTest() {
   try {
     if (!$('#job-panel').value) {
       renderPanelSelects();
       throw new Error('Select a panel in Scraper Studio before running the browser test.');
     }
-    await submitJob('https://duckduckgo.com/?q=DEVZIKKY+universal+scraper');
+    await submitJob('https://example.com');
   } catch (error) { toast(error.message, 'error'); }
 }
 
@@ -456,6 +482,7 @@ async function inspectJob(panelId, id) {
   if (!panel) return;
   try {
     const response = await workerRequest(panel, `/v1/jobs/${id}`, 'GET');
+    if (!response.job) throw new Error('The worker has not published this job detail yet. Refresh in a few seconds.');
     state.selectedJob = { ...response, panelName: panel.name, panelId };
     renderJobDetail();
     openModal('job-detail-modal');
@@ -477,19 +504,55 @@ function renderJobDetail() {
     ${result.text ? `<div class="detail-block"><h3>Visible text</h3><pre>${safeText(result.text.slice(0, 25000))}</pre></div>` : ''}
     ${result.selectedElements?.length ? `<div class="detail-block"><h3>Custom selector matches</h3><pre>${safeText(JSON.stringify(result.selectedElements, null, 2).slice(0, 25000))}</pre></div>` : ''}
     ${result.html ? `<div class="detail-block"><h3>Rendered HTML (preview)</h3><pre>${safeText(result.html.slice(0, 12000))}</pre></div>` : ''}
+    ${result.customData !== undefined ? `<div class="detail-block"><h3>Custom extraction output</h3><pre>${safeText(JSON.stringify(result.customData, null, 2).slice(0, 20000))}</pre></div>` : ''}
+    ${result.artifactManifest ? `<div class="detail-block"><h3>Saved files</h3><p>${safeText(result.artifactManifest.files?.length || 0)} files · ZIP bundle available</p><pre>${safeText((result.artifactManifest.files || []).map(file => `${file.name} · ${formatBytes(file.bytes)}`).join('\n'))}</pre></div>` : ''}
     ${events ? `<div class="detail-block"><h3>Job events</h3><pre>${safeText(events)}</pre></div>` : ''}
   `;
 }
 
-function downloadSelectedResult() {
-  if (!state.selectedJob) return;
-  const blob = new Blob([JSON.stringify(state.selectedJob, null, 2)], { type: 'application/json' });
-  const url = URL.createObjectURL(blob);
+async function downloadJobArtifact(filename) {
+  const selected = state.selectedJob;
+  if (!selected) return;
+  const panel = getPanel(selected.panelId);
+  if (!panel) throw new Error('The source panel is not available in this browser registry.');
+  const listing = await workerRequest(panel, '/v1/files', 'GET', { id: selected.job.id });
+  const file = listing.manifest?.files?.find(item => item.name === filename);
+  if (!file) throw new Error(`The ${filename} file is not available for this job.`);
+  const parts = [];
+  let offset = 0;
+  while (offset < file.bytes) {
+    const chunk = await workerRequest(panel, '/v1/file-chunk', 'POST', {
+      id: selected.job.id,
+      filename,
+      offset,
+      length: 256 * 1024
+    });
+    const binary = atob(chunk.base64 || '');
+    const bytes = new Uint8Array(binary.length);
+    for (let index = 0; index < binary.length; index += 1) bytes[index] = binary.charCodeAt(index);
+    parts.push(bytes);
+    offset += chunk.bytes;
+    if (!chunk.bytes && offset < file.bytes) throw new Error('The file transfer stopped before completion.');
+    notice(`Downloading ${filename}: ${Math.min(100, Math.round(offset / file.bytes * 100))}%`);
+  }
+  const mime = file.contentType || 'application/octet-stream';
+  const blob = new Blob(parts, { type: mime });
+  const objectUrl = URL.createObjectURL(blob);
   const anchor = document.createElement('a');
-  anchor.href = url;
-  anchor.download = `devzikky-job-${state.selectedJob.job.id}.json`;
+  anchor.href = objectUrl;
+  anchor.download = filename === 'bundle.zip' ? `devzikky-${selected.job.id}.zip`
+    : `devzikky-${selected.job.id}-${filename}`;
   anchor.click();
-  URL.revokeObjectURL(url);
+  window.setTimeout(() => URL.revokeObjectURL(objectUrl), 30000);
+  toast(`${filename} downloaded.`);
+}
+
+function downloadSelectedResult() {
+  downloadJobArtifact('results.json').catch(error => toast(error.message, 'error'));
+}
+
+function downloadSelectedZip() {
+  downloadJobArtifact('bundle.zip').catch(error => toast(error.message, 'error'));
 }
 
 /* Deployment through SFTP. ZIP bytes are uploaded to the serverless endpoint,
@@ -525,7 +588,7 @@ async function deployWorker() {
       body: JSON.stringify({
         host: panel.host, port: panel.port, username: panel.username,
         password: panel.password, hostFingerprint: panel.hostFingerprint,
-        archiveBase64
+        workerRoot: panel.workerRoot || '/', archiveBase64
       })
     });
     $('#deployment-message').textContent = `${result.filesUploaded} files uploaded to ${result.remoteDirectory}. Preserved: ${result.preserved.join(', ')}.`;
@@ -589,6 +652,7 @@ function renderPanelMini(panel) {
     <div class="mini-resource-head"><span>JOB SLOTS</span><b>${safeText(queue.active ?? '—')} / ${safeText(queue.maximum ?? 2)} · ${safeText(queue.queue?.queued ?? '—')} queued</b></div>
     <div class="panel-mini-head"><small class="muted">SFTP: ${safeText(statusLabel(panel.sftpStatus))} · Checked ${safeText(formatDate(panel.lastChecked))}</small></div>
     <div class="panel-mini-head"><small class="muted">Browser binaries: Puppeteer ${resource.engines?.puppeteer ? 'ready' : 'missing'} · Playwright ${resource.engines?.playwright ? 'ready' : 'missing'} · Filesystem totals may not equal the Pterodactyl disk allocation.</small></div>
+    ${panel.workerError || resource.reason ? `<div class="notice-banner notice-warning compact-notice"><span>!</span><div><strong>Connection diagnostics</strong><p>${safeText(panel.workerError || resource.reason)}</p></div></div>` : ''}
     <div class="panel-card-actions">
       <button class="button button-quiet" data-panel-action="sftp" data-panel-id="${safeText(panel.id)}">Test SFTP</button>
       <button class="button button-secondary" data-panel-action="worker" data-panel-id="${safeText(panel.id)}">Ping worker</button>
@@ -638,8 +702,8 @@ function renderJobs() {
 function renderResults() {
   const completed = state.jobs.filter(job => job.status === 'completed' && job.result);
   $('#results-grid').innerHTML = completed.length ? completed.map(job => {
-    const result = job.result || {};
-    return `<article class="result-card"><h3>${safeText(result.title || job.url)}</h3><p>${safeText(result.description || result.text?.slice(0, 220) || 'No text preview was returned.')}</p><div class="result-meta"><span>${safeText(job.panelName)}</span><span>${safeText(result.actualEngine || job.engine)}</span><span>${safeText(formatDate(job.finishedAt))}</span><button class="text-button" data-job-action="inspect" data-panel-id="${safeText(job.panelId)}" data-job-id="${safeText(job.id)}">Open result ↗</button></div></article>`;
+    const result = job.result || job.resultSummary || {};
+    return `<article class="result-card"><h3>${safeText(result.title || job.url)}</h3><p>${safeText(result.description || result.title || 'Completed extraction. Open the job to inspect its files and metadata.')}</p><div class="result-meta"><span>${safeText(job.panelName)}</span><span>${safeText(result.actualEngine || job.engine)}</span><span>${safeText(formatDate(job.finishedAt))}</span><button class="text-button" data-job-action="inspect" data-panel-id="${safeText(job.panelId)}" data-job-id="${safeText(job.id)}">Open result ↗</button></div></article>`;
   }).join('') : '<div class="large-empty-state"><div class="empty-illustration">▧</div><h3>No extraction results yet</h3><p>Completed results reported by reachable workers appear here.</p><button class="button button-primary" data-open-view="studio">Start a scraping job</button></div>';
 }
 
@@ -741,7 +805,7 @@ function bindEvents() {
     catch (error) { toast(error.message, 'error'); }
     finally { button.disabled = false; }
   });
-  $('#duckduckgo-test').addEventListener('click', runDuckDuckGoTest);
+  $('#duckduckgo-test').addEventListener('click', runSmokeTest);
   $('#clear-url').addEventListener('click', () => { $('#job-url').value = ''; $('#job-url').focus(); });
   $('#refresh-all').addEventListener('click', refreshAll);
   $('#refresh-jobs').addEventListener('click', refreshAll);
@@ -764,6 +828,10 @@ function bindEvents() {
   $('#import-panels').addEventListener('change', importRegistry);
   $('#clear-panels').addEventListener('click', clearRegistry);
   $('#download-job-result').addEventListener('click', downloadSelectedResult);
+  $('#download-job-zip').addEventListener('click', downloadSelectedZip);
+  $('#request-method').addEventListener('change', () => {
+    $('#post-request-fields').hidden = $('#request-method').value !== 'POST';
+  });
   $('#sidebar-collapse').addEventListener('click', () => $('#app-shell').classList.toggle('sidebar-collapsed'));
   $('#mobile-menu').addEventListener('click', () => $('#sidebar').classList.toggle('mobile-open'));
   $('#matrix-toggle').addEventListener('change', event => {

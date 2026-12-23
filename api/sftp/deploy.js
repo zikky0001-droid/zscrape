@@ -17,6 +17,7 @@ export default async function handler(req, res) {
       username: body.username,
       password: body.password,
       trustedFingerprint: body.hostFingerprint || '',
+      workerRoot: body.workerRoot || '/',
       timeoutMs: 15000
     }, archive);
     return res.status(200).json(result);

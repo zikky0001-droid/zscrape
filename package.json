@@ -4,7 +4,7 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "dev": "vercel dev",
+    "dev": "npx vercel dev",
     "check": "node scripts/check.js"
   },
   "engines": {
@@ -14,9 +14,6 @@
     "ipaddr.js": "^2.5.0",
     "ssh2": "^2.0.0",
     "unzipper": "^0.12.5"
-  },
-  "devDependencies": {
-    "vercel": "^69.8.0"
   },
   "allowScripts": {
     "ssh2": true,
