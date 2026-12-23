@@ -33,25 +33,49 @@ async function readJson(sftp, file, fallback) {
   if (!(await sftpExists(sftp, file))) return fallback;
   return json(await sftpReadFile(sftp, file));
 }
-async function resolveRoot(sftp, preferred) {
-  const candidates = [...new Set([preferred, '/', '/devzikky-worker'])];
+async function resolveWorkerStatus(sftp, preferred) {
+  const candidates = [...new Set([preferred, '/', '/devzikky-worker', '/worker', '/app', '/home/container'].filter(Boolean))];
+  const checks = [];
+  let best = null;
   for (const root of candidates) {
-    if (await sftpExists(sftp, joinRoot(root, 'state/status.json'))) return root;
+    const statusPath = joinRoot(root, 'state/status.json');
+    const heartbeatPath = joinRoot(root, 'state/heartbeat.json');
+    const statusExists = await sftpExists(sftp, statusPath);
+    const heartbeatExists = await sftpExists(sftp, heartbeatPath);
+    checks.push({ root, statusExists, heartbeatExists });
+    if (!statusExists && !heartbeatExists) continue;
+    let data = null;
+    try { data = await readJson(sftp, heartbeatExists ? heartbeatPath : statusPath, null); } catch {}
+    const seen = Date.parse(data?.lastSeen || data?.updatedAt || data?.timestamp || '') || 0;
+    if (!best || seen > best.seen) {
+      best = { seen, root, data, statusPath: statusExists ? statusPath : null, heartbeatPath: heartbeatExists ? heartbeatPath : null };
+    }
+    if (Date.now() - seen <= 60000) break;
   }
-  return preferred;
+  return best ? { ...best, checks } : { root: preferred, data: null, statusPath: null, heartbeatPath: null, checks };
 }
-function liveStatus(data, root) {
-  const lastSeen = Date.parse(data?.lastSeen || '');
+
+function liveStatus(found) {
+  const data = found.data || {};
+  const seenValue = data.lastSeen || data.updatedAt || data.timestamp || '';
+  const lastSeen = Date.parse(seenValue);
   const ageMs = Number.isFinite(lastSeen) ? Math.max(0, Date.now() - lastSeen) : Infinity;
-  const fresh = ageMs <= 45000;
+  const fresh = ageMs <= 60000;
+  const online = data.status === 'online' && fresh;
   return {
     ...data,
-    workerRoot: root,
+    workerRoot: found.root,
+    status: online ? 'online' : 'offline',
     heartbeatAgeMs: Number.isFinite(ageMs) ? ageMs : null,
-    status: data?.status === 'online' && fresh ? 'online' : 'offline',
-    reason: fresh ? null : 'No fresh worker heartbeat was found in the last 45 seconds.'
+    heartbeatFile: found.heartbeatPath,
+    statusFile: found.statusPath,
+    diagnostics: { heartbeatFound: Boolean(found.heartbeatPath || found.statusPath), checkedRoots: found.checks, freshnessLimitMs: 60000 },
+    reason: online ? null : found.data
+      ? `A worker status file exists at ${found.root}, but its heartbeat is stale or its status is not online. Last heartbeat age: ${Number.isFinite(ageMs) ? Math.round(ageMs / 1000) + 's' : 'unknown'}.`
+      : `No worker heartbeat was found. SFTP roots checked: ${found.checks.map(item => item.root).join(', ')}. Confirm the Worker Directory and that the SFTP file bridge is running.`
   };
 }
+
 async function readChunk(sftp, file, offset, length) {
   return sftpReadChunk(sftp, file, offset, length);
 }
@@ -74,19 +98,19 @@ export default async function handler(req, res) {
       trustedFingerprint: panel.hostFingerprint,
       timeoutMs: 15000
     }, async sftp => {
-      let root = await resolveRoot(sftp, cleanRoot(panel.workerRoot));
+      let root = cleanRoot(panel.workerRoot);
       const dirs = ['queue/incoming','queue/processing','queue/accepted','queue/controls','state','results','logs'];
       if (action === 'test') {
         const listing = await sftpReadDir(sftp, '.');
-        return { ok: true, visibleEntries: listing.length, detectedWorkerRoot: root, workerRootExists: await sftpExists(sftp, root) };
+        const found = await resolveWorkerStatus(sftp, root);
+        return { ok: true, visibleEntries: listing.length, detectedWorkerRoot: found.root, heartbeatFound: Boolean(found.heartbeatPath || found.statusPath), checkedRoots: found.checks };
       }
       if (action === 'status') {
-        const data = await readJson(sftp, joinRoot(root, 'state/status.json'), {
-          status: 'unknown',
-          reason: 'Worker status has not been published yet.'
-        });
-        return liveStatus(data, root);
+        const found = await resolveWorkerStatus(sftp, root);
+        return liveStatus(found);
       }
+      const discovered = await resolveWorkerStatus(sftp, root);
+      root = discovered.root;
       for (const dir of dirs) await sftpEnsureDir(sftp, joinRoot(root, dir));
 
       if (action === 'jobs') {

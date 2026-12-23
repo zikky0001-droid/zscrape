@@ -47,6 +47,10 @@ async function api(path, options = {}) {
   });
   const contentType = response.headers.get('content-type') || '';
   const data = contentType.includes('application/json') ? await response.json().catch(() => ({})) : await response.text();
+  if (response.status === 401 && state.accessKey && path !== '/api/auth/login') {
+    logout();
+    toast('Session expired. Log in again.', 'error');
+  }
   if (!response.ok) throw new Error(data?.error || `Request failed with HTTP ${response.status}.`);
   return data;
 }
@@ -250,7 +254,7 @@ async function addPanel(event) {
     $('#panel-port').value = '2022';
     renderAll();
     notice(`Panel ${panel.name} saved in this browser's encrypted local registry. Test SFTP and worker files next.`, 'success');
-    await checkPanel(panel.id);
+    await testPanelSftp(panel.id);
   } catch (error) {
     $('#panel-form-message').textContent = error.message;
   }
@@ -273,6 +277,7 @@ async function testPanelSftp(id) {
       panel.sftpStatus = 'online';
       await saveRegistry();
       toast(`${panel.name}: SFTP connection successful.`);
+      await checkPanel(id);
     } else if (result.needsTrust && result.fingerprint) {
       state.fingerprintCandidate = { panelId: id, fingerprint: result.fingerprint };
       $('#observed-fingerprint').textContent = result.fingerprint;
@@ -304,6 +309,7 @@ async function trustFingerprint() {
     panel.sftpStatus = 'online';
     await saveRegistry();
     toast(`${panel.name}: host fingerprint pinned and SFTP verified.`);
+    await checkPanel(panel.id);
   } catch (error) {
     panel.sftpStatus = 'offline';
     await saveRegistry();
@@ -332,6 +338,7 @@ async function workerRequest(panel, workerPath, method = 'GET', payload = {}, li
 async function checkPanel(id) {
   const panel = getPanel(id);
   if (!panel) return;
+  if (!panel.hostFingerprint) return testPanelSftp(id);
   panel.workerStatus = 'checking';
   renderAll();
   try {
@@ -379,12 +386,15 @@ async function refreshAll() {
   state.refreshBusy = true;
   try {
     const panelResults = await Promise.allSettled(state.panels.map(async panel => {
+      if (!panel.hostFingerprint) throw new Error('Tap Test SFTP and trust the host fingerprint.');
       const status = await workerRequest(panel, '/v1/status', 'GET');
       panel.workerStatus = status.status === 'online' ? 'online' : 'offline';
       if (status.workerRoot) panel.workerRoot = status.workerRoot;
       panel.resourceSnapshot = status;
       panel.workerError = status.reason || '';
       panel.queueSnapshot = status.concurrency;
+      panel.engineAvailability = status.engines;
+      panel.workerVersion = status.version;
       panel.lastChecked = new Date().toISOString();
       const jobs = await loadPanelJobs(panel);
       return jobs;
@@ -651,7 +661,7 @@ function renderPanelMini(panel) {
     <div class="mini-resource"><div class="mini-resource-head"><span>VISIBLE FILESYSTEM MOUNT</span><b>${safeText(diskLabel)}</b></div><div class="resource-track"><i style="width:${diskPercent}%"></i></div></div>
     <div class="mini-resource-head"><span>JOB SLOTS</span><b>${safeText(queue.active ?? '—')} / ${safeText(queue.maximum ?? 2)} · ${safeText(queue.queue?.queued ?? '—')} queued</b></div>
     <div class="panel-mini-head"><small class="muted">SFTP: ${safeText(statusLabel(panel.sftpStatus))} · Checked ${safeText(formatDate(panel.lastChecked))}</small></div>
-    <div class="panel-mini-head"><small class="muted">Browser binaries: Puppeteer ${resource.engines?.puppeteer ? 'ready' : 'missing'} · Playwright ${resource.engines?.playwright ? 'ready' : 'missing'} · Filesystem totals may not equal the Pterodactyl disk allocation.</small></div>
+    <div class="panel-mini-head"><small class="muted">Browser binaries: Puppeteer ${resource.engines ? (resource.engines.puppeteer ? 'ready' : 'missing') : 'not reported'} · Playwright ${resource.engines ? (resource.engines.playwright ? 'ready' : 'missing') : 'not reported'} · Filesystem totals may not equal the Pterodactyl disk allocation.</small></div>
     ${panel.workerError || resource.reason ? `<div class="notice-banner notice-warning compact-notice"><span>!</span><div><strong>Connection diagnostics</strong><p>${safeText(panel.workerError || resource.reason)}</p></div></div>` : ''}
     <div class="panel-card-actions">
       <button class="button button-quiet" data-panel-action="sftp" data-panel-id="${safeText(panel.id)}">Test SFTP</button>
@@ -805,7 +815,12 @@ function bindEvents() {
     catch (error) { toast(error.message, 'error'); }
     finally { button.disabled = false; }
   });
-  $('#duckduckgo-test').addEventListener('click', runSmokeTest);
+  $('#example-smoke-test').addEventListener('click', runSmokeTest);
+  $('#use-google-url').addEventListener('click', () => {
+    $('#job-url').value = 'https://www.google.com';
+    $('#job-url').focus();
+    toast('Google URL filled. Configure extraction and click Launch scraping job.');
+  });
   $('#clear-url').addEventListener('click', () => { $('#job-url').value = ''; $('#job-url').focus(); });
   $('#refresh-all').addEventListener('click', refreshAll);
   $('#refresh-jobs').addEventListener('click', refreshAll);
