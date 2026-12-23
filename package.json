@@ -1,0 +1,21 @@
+{
+  "name": "devzikky-universal-scraper-dashboard",
+  "version": "1.4.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vercel dev",
+    "check": "node scripts/check.js"
+  },
+  "engines": {
+    "node": ">=22"
+  },
+  "dependencies": {
+    "ipaddr.js": "^2.5.0",
+    "ssh2": "^2.0.0",
+    "unzipper": "^0.12.5"
+  },
+  "devDependencies": {
+    "vercel": "^69.8.0"
+  }
+}

@@ -1,0 +1,295 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#080c16">
+  <meta name="description" content="DEVZIKKY Universal Scraper — a multi-panel browser automation command center.">
+  <title>DEVZIKKY • Universal Scraper</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Manrope:wght@400;500;600;700;800&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg">
+  <link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+  <div class="ambient ambient-one" aria-hidden="true"></div>
+  <div class="ambient ambient-two" aria-hidden="true"></div>
+  <canvas id="matrix-canvas" class="matrix-canvas" aria-hidden="true"></canvas>
+  <div class="scanline-overlay" aria-hidden="true"></div>
+
+  <main id="login-screen" class="login-screen">
+    <section class="login-visual">
+      <div class="login-brand-row">
+        <div class="brand-symbol">DZ<span>✦</span></div>
+        <div class="brand-name-block"><strong>DEVZIKKY</strong><small>UNIVERSAL SCRAPER</small></div>
+        <span class="system-chip"><i class="status-dot"></i> SECURE CONTROL PLANE</span>
+      </div>
+      <div class="login-hero-copy">
+        <span class="eyebrow"><span class="eyebrow-line"></span> BROWSER AUTOMATION INFRASTRUCTURE</span>
+        <h1>Make the web<br><em>work for you.</em></h1>
+        <p>One command center. Multiple Pterodactyl panels. Two browser engines. Your scraping jobs stay with the panel you choose.</p>
+        <div class="login-visual-metrics">
+          <div><b>02</b><span>JOBS PER PANEL</span></div>
+          <div><b>180s</b><span>JOB TIME LIMIT</span></div>
+          <div><b>02</b><span>BROWSER ENGINES</span></div>
+        </div>
+      </div>
+      <div class="login-terminal" aria-label="Decorative system activity">
+        <div class="terminal-top"><span></span><span></span><span></span><b>DEVZIKKY / SYSTEM INIT</b><small>LIVE FEED</small></div>
+        <div class="terminal-lines">
+          <p><i>01</i><span class="terminal-green">CORE</span> <b>Control plane ready</b><em>OK</em></p>
+          <p><i>02</i><span class="terminal-blue">QUEUE</span> <b>Panel-local scheduling enabled</b><em>OK</em></p>
+          <p><i>03</i><span class="terminal-purple">BROWSER</span> <b>Puppeteer / Playwright support</b><em>READY</em></p>
+          <p><i>04</i><span class="terminal-green">SECURITY</span> <b>Worker key verification required</b><em>LOCKED</em></p>
+        </div>
+        <div class="terminal-cursor-line"><span></span> awaiting operator authentication<span class="cursor-block">_</span></div>
+      </div>
+      <div class="login-footer"><span>DEVZIKKY TECHNOLOGIES</span><span>BUILD • AUTOMATE • EXTRACT</span></div>
+    </section>
+
+    <section class="login-side">
+      <div class="login-side-top"><span class="mobile-brand">DEVZIKKY<span>.</span></span><button class="icon-button theme-toggle" data-theme-toggle aria-label="Toggle theme">◐</button></div>
+      <div class="login-card glass-card">
+        <div class="login-card-icon">⌘</div>
+        <span class="eyebrow">OPERATOR ACCESS</span>
+        <h2>Welcome back.</h2>
+        <p class="muted">Enter the shared access key configured in Vercel's <code>KEY</code> environment variable.</p>
+        <form id="login-form" autocomplete="on">
+          <label class="field-label" for="access-key">ACCESS KEY</label>
+          <div class="input-with-icon"><span class="input-prefix">⌑</span><input id="access-key" name="key" type="password" placeholder="Enter your KEY" autocomplete="current-password" required><button type="button" class="reveal-button" data-toggle-password="access-key" aria-label="Show access key">Show</button></div>
+          <button class="button button-primary button-large button-full" type="submit"><span>Authenticate securely</span><b>↗</b></button>
+        </form>
+        <div id="login-error" class="form-message" role="status" aria-live="polite"></div>
+        <div class="login-security-note"><span class="security-icon">◆</span><span>Your key is sent to the server for verification. It is not saved in browser storage.</span></div>
+      </div>
+      <div class="login-side-bottom"><span>PRIVATE WORKSPACE</span><span>SESSION PROTECTED</span></div>
+    </section>
+  </main>
+
+  <div id="app-shell" class="app-shell is-hidden">
+    <aside id="sidebar" class="sidebar">
+      <div class="sidebar-brand">
+        <div class="brand-symbol">DZ<span>✦</span></div>
+        <div class="brand-name-block"><strong>DEVZIKKY</strong><small>UNIVERSAL SCRAPER</small></div>
+        <button class="sidebar-collapse icon-button" id="sidebar-collapse" aria-label="Collapse sidebar">⇤</button>
+      </div>
+
+      <div class="workspace-switcher">
+        <div class="workspace-avatar">DZ</div>
+        <div><strong>Command center</strong><small>Private workspace</small></div>
+        <span class="workspace-chevron">⌄</span>
+      </div>
+
+      <nav class="primary-navigation" aria-label="Primary navigation">
+        <p class="nav-heading">WORKSPACE</p>
+        <button class="nav-item is-active" data-view="overview"><span class="nav-icon">▦</span><span>Overview</span><kbd>01</kbd></button>
+        <button class="nav-item" data-view="panels"><span class="nav-icon">▤</span><span>Panel manager</span><kbd>02</kbd></button>
+        <button class="nav-item" data-view="studio"><span class="nav-icon">⌘</span><span>Scraper studio</span><kbd>03</kbd></button>
+        <button class="nav-item" data-view="jobs"><span class="nav-icon">◷</span><span>Jobs &amp; queue</span><kbd>04</kbd></button>
+        <button class="nav-item" data-view="results"><span class="nav-icon">▧</span><span>Results library</span><kbd>05</kbd></button>
+        <p class="nav-heading nav-heading-spaced">OPERATIONS</p>
+        <button class="nav-item" data-view="deployments"><span class="nav-icon">⇧</span><span>Worker deployments</span><kbd>06</kbd></button>
+        <button class="nav-item" data-view="logs"><span class="nav-icon">≋</span><span>System logs</span><kbd>07</kbd></button>
+        <button class="nav-item" data-view="settings"><span class="nav-icon">⚙</span><span>Settings</span><kbd>08</kbd></button>
+      </nav>
+
+      <div class="sidebar-bottom">
+        <div class="sidebar-health-card"><div class="health-card-head"><span class="status-dot"></span><strong>Control plane</strong><span class="tiny-live">ACTIVE</span></div><p>Dashboard session authenticated.</p><div class="health-card-foot"><span>SESSION</span><b>SECURE</b></div></div>
+        <button class="nav-item nav-logout" id="logout-button"><span class="nav-icon">⇥</span><span>Lock workspace</span></button>
+        <div class="sidebar-credit"><span>POWERED BY</span><b>DEVZIKKY</b><i>v1.4.0</i></div>
+      </div>
+    </aside>
+
+    <div class="main-column">
+      <header class="topbar">
+        <div class="topbar-left"><button class="icon-button mobile-menu-button" id="mobile-menu" aria-label="Open navigation">☰</button><div class="breadcrumb"><span>DEVZIKKY</span><b>/</b><strong id="breadcrumb-current">Overview</strong></div></div>
+        <div class="topbar-actions">
+          <div class="system-live"><span class="status-dot"></span><span>CONTROL PLANE</span><b>LIVE</b></div>
+          <button class="icon-button theme-toggle" data-theme-toggle aria-label="Toggle theme">◐</button>
+          <button class="button button-quiet button-small" id="refresh-all"><span class="refresh-glyph">⟳</span> Refresh</button>
+          <div class="operator-avatar" title="DEVZIKKY operator">DZ</div>
+        </div>
+      </header>
+
+      <div class="content-wrap">
+        <div id="global-notice" class="global-notice" role="status" aria-live="polite"></div>
+
+        <!-- OVERVIEW VIEW -->
+        <section class="page-view is-current" id="view-overview" data-page="overview">
+          <div class="page-heading overview-heading">
+            <div><span class="eyebrow"><span class="eyebrow-line"></span> INFRASTRUCTURE OVERVIEW</span><h1>Command <em>center.</em></h1><p>Monitor your panels, browser workers and scraping activity from one workspace.</p></div>
+            <div class="heading-actions"><button class="button button-secondary" data-open-modal="add-panel-modal"><span>＋</span> Add panel</button><button class="button button-primary" data-open-view="studio"><span>⌘</span> New scraping job <b>↗</b></button></div>
+          </div>
+
+          <div class="hero-banner">
+            <div class="hero-banner-grid" aria-hidden="true"></div>
+            <div class="hero-banner-copy"><span class="hero-kicker">DEVZIKKY AUTOMATION NETWORK</span><h2>Your browsers.<br><em>Your infrastructure.</em></h2><p>Choose the panel. Choose the engine. Let the worker do the browsing while your dashboard stays responsive.</p><button class="button button-glass" data-open-view="studio">Open scraper studio <b>↗</b></button></div>
+            <div class="hero-orbit" aria-hidden="true"><div class="orbit orbit-one"></div><div class="orbit orbit-two"></div><div class="orbit orbit-three"></div><div class="orbit-core"><span>DZ</span><small>CORE</small></div><i class="orbit-node node-one"></i><i class="orbit-node node-two"></i><i class="orbit-node node-three"></i></div>
+            <div class="hero-banner-foot"><span><i class="status-dot"></i> PANEL-LOCAL DATA STORAGE</span><span>2 JOB SLOTS / PANEL</span><span>180 SECOND JOB LIMIT</span></div>
+          </div>
+
+          <div class="section-heading"><div><h2>System snapshot</h2><p>Live information from panels you've connected.</p></div><span class="updated-label" id="last-updated">WAITING FOR PANEL DATA</span></div>
+          <div class="metric-grid">
+            <article class="metric-card"><div class="metric-top"><span>CONNECTED PANELS</span><i class="metric-icon cyan">▤</i></div><div class="metric-value" id="metric-panels">0 <small>/ 0 online</small></div><div class="metric-foot"><span class="metric-track"><i id="metric-panels-track"></i></span><span id="metric-panels-caption">No panels added</span></div></article>
+            <article class="metric-card"><div class="metric-top"><span>RUNNING JOBS</span><i class="metric-icon violet">◷</i></div><div class="metric-value" id="metric-running">0 <small>/ 0 slots</small></div><div class="metric-foot"><span class="metric-track violet-track"><i id="metric-running-track"></i></span><span>Two slots per panel</span></div></article>
+            <article class="metric-card"><div class="metric-top"><span>QUEUED JOBS</span><i class="metric-icon blue">≋</i></div><div class="metric-value" id="metric-queued">0</div><div class="metric-foot"><span class="metric-status neutral">● PANEL-LOCAL QUEUES</span><span>Waiting for a free slot</span></div></article>
+            <article class="metric-card"><div class="metric-top"><span>COMPLETED JOBS</span><i class="metric-icon green">✓</i></div><div class="metric-value" id="metric-completed">0</div><div class="metric-foot"><span class="metric-status good">● RESULTS SAVED</span><span>Stored on each panel</span></div></article>
+          </div>
+
+          <div class="content-grid two-thirds-grid">
+            <section class="surface-card panel-overview-card">
+              <div class="card-heading"><div><h2>Connected panels</h2><p>Each panel has its own local database and worker queue.</p></div><button class="text-button" data-open-view="panels">Manage panels <b>↗</b></button></div>
+              <div id="overview-panels" class="panel-list-empty"><div class="empty-illustration">▤</div><h3>Your panel network starts here</h3><p>Add your first Pterodactyl panel to begin monitoring worker health and running scraping jobs.</p><button class="button button-primary" data-open-modal="add-panel-modal">＋ Connect a panel</button></div>
+            </section>
+            <section class="surface-card engine-card">
+              <div class="card-heading"><div><h2>Browser engines</h2><p>Two options. One flexible worker.</p></div><span class="live-pill">ENGINE STACK</span></div>
+              <div class="engine-row"><div class="engine-logo puppeteer-logo">P</div><div class="engine-copy"><strong>Puppeteer</strong><span>Chromium automation</span></div><span class="engine-state">AVAILABLE</span></div>
+              <div class="engine-row"><div class="engine-logo playwright-logo">▶</div><div class="engine-copy"><strong>Playwright</strong><span>Cross-browser automation</span></div><span class="engine-state">AVAILABLE</span></div>
+              <div class="engine-note"><span>↯</span><p>Choose an engine per job. If its browser cannot launch, the worker can try the other installed engine.</p></div>
+              <div class="timeout-display"><span>MAXIMUM JOB RUNTIME</span><b>03:00 <small>MIN</small></b></div>
+            </section>
+          </div>
+
+          <section class="surface-card recent-jobs-card">
+            <div class="card-heading"><div><h2>Recent activity</h2><p>Latest jobs reported by your connected panels.</p></div><button class="text-button" data-open-view="jobs">View all jobs <b>↗</b></button></div>
+            <div class="table-wrap"><table class="data-table"><thead><tr><th>JOB</th><th>SELECTED PANEL</th><th>ENGINE</th><th>STATUS</th><th>CREATED</th><th></th></tr></thead><tbody id="overview-jobs"><tr><td colspan="6" class="table-empty">Connect a panel and run your first browser test.</td></tr></tbody></table></div>
+          </section>
+        </section>
+
+        <!-- PANELS VIEW -->
+        <section class="page-view" id="view-panels" data-page="panels">
+          <div class="page-heading"><div><span class="eyebrow"><span class="eyebrow-line"></span> INFRASTRUCTURE</span><h1>Panel <em>manager.</em></h1><p>Connect Pterodactyl servers, check SFTP access and monitor worker endpoints.</p></div><div class="heading-actions"><button class="button button-secondary" id="test-all-panels">↻ Test all</button><button class="button button-primary" data-open-modal="add-panel-modal">＋ Add panel</button></div></div>
+          <div class="notice-banner notice-info"><span>ⓘ</span><div><strong>Two separate connections</strong><p>SFTP manages worker files. The worker URL provides authenticated live status and job control. SFTP alone cannot power a stopped Pterodactyl container.</p></div></div>
+          <div class="panel-toolbar"><div class="search-field"><span>⌕</span><input id="panel-search" type="search" placeholder="Search connected panels..."></div><div class="toolbar-filters"><select id="panel-status-filter" aria-label="Filter panels"><option value="all">All statuses</option><option value="online">Worker online</option><option value="offline">Worker offline</option><option value="untested">Not tested</option></select><span id="panel-count-label">0 panels</span></div></div>
+          <div id="panels-grid" class="panels-grid"><div class="large-empty-state"><div class="empty-illustration">▤</div><h3>No panels connected yet</h3><p>Add a panel using its SFTP details and public worker URL. Your panel records will be encrypted in this browser.</p><button class="button button-primary" data-open-modal="add-panel-modal">＋ Add your first panel</button></div></div>
+          <div class="footnote-card"><span class="footnote-icon">⌑</span><div><strong>Local-first panel registry</strong><p>Your panel list and SFTP credentials are encrypted in this browser using your access key. Job records, results, logs and SQLite data stay on the Pterodactyl panel itself. Clearing browser data removes this local panel registry unless you've exported a backup.</p></div></div>
+        </section>
+
+        <!-- STUDIO VIEW -->
+        <section class="page-view" id="view-studio" data-page="studio">
+          <div class="page-heading"><div><span class="eyebrow"><span class="eyebrow-line"></span> BROWSER AUTOMATION</span><h1>Scraper <em>studio.</em></h1><p>Build an extraction request, choose the server and send the job to that panel's local queue.</p></div><div class="studio-heading-badges"><span class="live-pill">2 JOBS / PANEL</span><span class="live-pill">180s MAX</span></div></div>
+          <div class="studio-layout">
+            <div class="studio-main-column">
+              <section class="surface-card studio-card">
+                <div class="step-heading"><span class="step-number">01</span><div><h2>Choose your infrastructure</h2><p>Select the exact Pterodactyl panel that should execute this job.</p></div></div>
+                <label class="field-label" for="job-panel">TARGET PANEL</label>
+                <select id="job-panel" class="full-select"><option value="">No panels connected</option></select>
+                <div id="selected-panel-status" class="selected-panel-status"><span class="status-dot status-dot-muted"></span><span>Add and test a panel to see its live worker status.</span></div>
+              </section>
+
+              <section class="surface-card studio-card">
+                <div class="step-heading"><span class="step-number">02</span><div><h2>Set the destination</h2><p>Enter a public website URL that you are authorized to inspect.</p></div></div>
+                <label class="field-label" for="job-url">TARGET WEBSITE URL</label>
+                <div class="url-input-wrap"><span class="url-prefix">↗</span><input id="job-url" type="url" value="https://duckduckgo.com/?q=DEVZIKKY+universal+scraper" placeholder="https://example.com/search?q=..." autocomplete="url"><button class="clear-input" id="clear-url" type="button" aria-label="Clear URL">×</button></div>
+                <div class="url-hints"><span>HTTPS / HTTP</span><span>PUBLIC HOSTS ONLY</span><span>NO EMBEDDED CREDENTIALS</span></div>
+              </section>
+
+              <section class="surface-card studio-card">
+                <div class="step-heading"><span class="step-number">03</span><div><h2>Select the browser engine</h2><p>Both browser packages and their Chromium builds must be installed on the chosen panel.</p></div></div>
+                <div class="engine-picker" role="radiogroup" aria-label="Browser engine">
+                  <label class="engine-option is-selected"><input type="radio" name="engine" value="puppeteer" checked><span class="engine-option-icon puppeteer-logo">P</span><span class="engine-option-copy"><strong>Puppeteer</strong><small>Chrome DevTools Protocol</small><em>PRIMARY OPTION</em></span><span class="radio-check"></span></label>
+                  <label class="engine-option"><input type="radio" name="engine" value="playwright"><span class="engine-option-icon playwright-logo">▶</span><span class="engine-option-copy"><strong>Playwright</strong><small>Reliable browser automation</small><em>ALTERNATIVE OPTION</em></span><span class="radio-check"></span></label>
+                </div>
+                <div class="fallback-note"><span>↯</span><p><strong>Automatic launch fallback</strong> If the selected engine cannot start its browser, the worker tries the other installed engine. A navigation or extraction failure is reported rather than silently running the entire job twice.</p></div>
+              </section>
+
+              <section class="surface-card studio-card">
+                <div class="step-heading"><span class="step-number">04</span><div><h2>Choose what to extract</h2><p>Keep the output focused. You can enable richer captures when required.</p></div></div>
+                <div class="extraction-options">
+                  <label class="check-option"><input type="checkbox" id="extract-text" checked><span class="custom-check"></span><span><strong>Visible page text</strong><small>Readable text from the rendered document</small></span></label>
+                  <label class="check-option"><input type="checkbox" id="extract-links" checked><span class="custom-check"></span><span><strong>Links and labels</strong><small>Extract page links and their visible text</small></span></label>
+                  <label class="check-option"><input type="checkbox" id="extract-html"><span class="custom-check"></span><span><strong>Rendered HTML</strong><small>Capture a limited rendered DOM snapshot</small></span></label>
+                  <label class="check-option"><input type="checkbox" id="extract-screenshot"><span class="custom-check"></span><span><strong>Screenshot</strong><small>Save a screenshot on the selected panel</small></span></label>
+                </div>
+                <div class="limit-row"><label for="max-links">Maximum links <span>0–150</span></label><input id="max-links" type="number" min="0" max="150" value="30"></div>
+                <div class="selector-fields">
+                  <div class="form-field"><label for="custom-selector">CUSTOM CSS SELECTOR</label><input id="custom-selector" type="text" maxlength="300" placeholder="e.g. article h2, .product-card, main a"><small>Optional. Extract up to 100 matching elements with their visible text, links and image sources.</small></div>
+                  <div class="form-field"><label for="wait-selector">WAIT FOR CSS SELECTOR</label><input id="wait-selector" type="text" maxlength="300" placeholder="e.g. main .search-results"><small>Optional. Wait up to 30 seconds for dynamic content to appear.</small></div>
+                  <div class="form-field"><label for="wait-delay">ADDITIONAL WAIT (MILLISECONDS)</label><input id="wait-delay" type="number" min="0" max="10000" value="0"><small>Optional delay, capped at 10,000 ms.</small></div>
+                </div>
+              </section>
+
+              <section class="surface-card launch-card">
+                <div><span class="eyebrow">READY TO EXECUTE</span><h2>Send it to your worker.</h2><p>The panel stores the job locally. A free execution slot starts it automatically.</p></div>
+                <button id="launch-job" class="button button-primary button-large"><span>Launch scraping job</span><b>↗</b></button>
+              </section>
+            </div>
+            <aside class="studio-side-column">
+              <section class="surface-card sticky-info-card"><div class="card-heading"><div><h3>Execution rules</h3><p>Applied by every worker.</p></div><span class="rule-icon">⌘</span></div><div class="rule-list"><div><b>02</b><span><strong>Concurrent jobs</strong><small>Maximum running jobs per panel</small></span></div><div><b>180s</b><span><strong>Job time limit</strong><small>Hard deadline per execution</small></span></div><div><b>01</b><span><strong>Selected panel</strong><small>No silent cross-panel reassignment</small></span></div><div><b>02</b><span><strong>Browser engines</strong><small>Selected engine with launch fallback</small></span></div></div><div class="rule-warning"><span>!</span><p>Only scrape public websites and content you have permission to access. The worker blocks private and local network destinations.</p></div></section>
+              <section class="surface-card test-card"><span class="eyebrow">FIRST-RUN VALIDATION</span><h3>Run the DuckDuckGo test</h3><p>Check that Chromium launches, the page loads and the worker extracts a title, text and links.</p><button class="button button-secondary button-full" id="duckduckgo-test">Run test request <b>↗</b></button></section>
+            </aside>
+          </div>
+        </section>
+
+        <!-- JOBS VIEW -->
+        <section class="page-view" id="view-jobs" data-page="jobs">
+          <div class="page-heading"><div><span class="eyebrow"><span class="eyebrow-line"></span> EXECUTION CONTROL</span><h1>Jobs &amp; <em>queue.</em></h1><p>Review running, queued, completed and failed jobs reported by each panel.</p></div><button class="button button-primary" data-open-view="studio">＋ Create job</button></div>
+          <div class="queue-summary-grid"><article class="queue-summary"><span>RUNNING NOW</span><b id="jobs-running">0</b><small>Across connected panels</small></article><article class="queue-summary"><span>WAITING IN QUEUE</span><b id="jobs-queued">0</b><small>Panel-local pending work</small></article><article class="queue-summary"><span>COMPLETED</span><b id="jobs-completed">0</b><small>Successfully extracted</small></article><article class="queue-summary"><span>FAILED / INTERRUPTED</span><b id="jobs-failed">0</b><small>Review errors and retry manually</small></article></div>
+          <section class="surface-card"><div class="card-heading jobs-toolbar-heading"><div><h2>Execution history</h2><p>Jobs remain on the panel where you submitted them.</p></div><div class="toolbar-filters"><select id="job-panel-filter"><option value="all">All panels</option></select><select id="job-status-filter"><option value="all">All statuses</option><option value="running">Running</option><option value="queued">Queued</option><option value="completed">Completed</option><option value="failed">Failed</option><option value="cancelled">Cancelled</option><option value="interrupted">Interrupted</option></select><button class="button button-quiet button-small" id="refresh-jobs">↻ Refresh</button></div></div><div class="table-wrap"><table class="data-table"><thead><tr><th>JOB / TARGET</th><th>PANEL</th><th>ENGINE</th><th>STATUS</th><th>CREATED</th><th>ACTION</th></tr></thead><tbody id="jobs-table"><tr><td colspan="6" class="table-empty">No job records are available yet.</td></tr></tbody></table></div></section>
+          <div class="notice-banner notice-warning"><span>!</span><div><strong>Panel offline behaviour</strong><p>If a panel is unreachable, the dashboard marks its records unavailable. The panel's own SQLite database remains on its disk. Jobs are not automatically moved to another panel.</p></div></div>
+        </section>
+
+        <!-- RESULTS VIEW -->
+        <section class="page-view" id="view-results" data-page="results">
+          <div class="page-heading"><div><span class="eyebrow"><span class="eyebrow-line"></span> EXTRACTED CONTENT</span><h1>Results <em>library.</em></h1><p>Browse extraction output returned by the selected panel workers.</p></div><button class="button button-secondary" id="refresh-results">↻ Refresh results</button></div>
+          <section class="surface-card"><div class="card-heading"><div><h2>Saved results</h2><p>Results remain in each panel's local database.</p></div><span class="live-pill">PANEL-LOCAL</span></div><div id="results-grid" class="results-grid"><div class="large-empty-state"><div class="empty-illustration">▧</div><h3>Your extraction results will appear here</h3><p>Run a browser job from Scraper Studio. Returned content will be shown here when its panel is reachable.</p><button class="button button-primary" data-open-view="studio">Start a scraping job</button></div></div></section>
+        </section>
+
+        <!-- DEPLOYMENTS VIEW -->
+        <section class="page-view" id="view-deployments" data-page="deployments">
+          <div class="page-heading"><div><span class="eyebrow"><span class="eyebrow-line"></span> RELEASE MANAGEMENT</span><h1>Worker <em>deployments.</em></h1><p>Upload a shared worker ZIP to a panel over SFTP while preserving its local secrets and data.</p></div></div>
+          <section class="surface-card deployment-intro"><div class="deployment-intro-icon">⇧</div><div><h2>One worker package. Every panel.</h2><p>Keep the same worker release across your connected Pterodactyl servers. The deployment endpoint extracts the ZIP in the Vercel function and uploads files individually over SFTP.</p></div></section>
+          <div class="deployment-grid"><section class="surface-card deployment-form-card"><div class="card-heading"><div><h2>Deploy worker package</h2><p>Select the ZIP and destination panel.</p></div><span class="step-number">01</span></div><label class="field-label" for="deploy-panel">DESTINATION PANEL</label><select id="deploy-panel" class="full-select"><option value="">Select a panel</option></select><label class="field-label" for="worker-zip">WORKER ZIP ARCHIVE</label><label class="upload-dropzone" for="worker-zip"><input type="file" id="worker-zip" accept=".zip,application/zip"><span class="upload-icon">⇧</span><strong>Drop your worker ZIP here</strong><small>or browse files · ZIP archive only</small><em id="selected-zip-name">No file selected</em></label><button class="button button-primary button-full" id="deploy-worker">Upload worker files via SFTP <b>↗</b></button><div class="deployment-progress" id="deployment-progress"><span></span></div><div class="deployment-message" id="deployment-message"></div></section>
+            <aside class="surface-card deployment-preserve-card"><h3>Protected directories</h3><p>Deployment deliberately skips panel-specific state.</p><ul class="preserve-list"><li><b>.env</b><span>Worker KEY is never overwritten.</span></li><li><b>database/</b><span>Panel-local SQLite records are preserved.</span></li><li><b>logs/</b><span>Existing worker logs are preserved.</span></li><li><b>results/</b><span>Saved screenshots and outputs are preserved.</span></li></ul><div class="notice-banner notice-warning compact-notice"><span>!</span><div><strong>Deployment is not execution</strong><p>SFTP cannot run npm commands or restart the container. Run npm install and browser installation in the Pterodactyl console, then start/restart the worker from the panel.</p></div></div></aside></div>
+          <section class="surface-card deployment-history"><div class="card-heading"><div><h2>Deployment checklist</h2><p>Run these steps after the first upload to each panel.</p></div></div><div class="checklist-grid"><div><span>01</span><strong>Upload ZIP</strong><small>Transfer worker source over SFTP.</small></div><div><span>02</span><strong>Install npm packages</strong><small>Run npm install in the worker directory.</small></div><div><span>03</span><strong>Install Chromium</strong><small>Run npm run browsers:install.</small></div><div><span>04</span><strong>Check browsers</strong><small>Run npm run browsers:check.</small></div><div><span>05</span><strong>Set KEY</strong><small>Create the panel's .env file.</small></div><div><span>06</span><strong>Start worker</strong><small>Use the Pterodactyl startup command.</small></div></div></section>
+        </section>
+
+        <!-- LOGS VIEW -->
+        <section class="page-view" id="view-logs" data-page="logs">
+          <div class="page-heading"><div><span class="eyebrow"><span class="eyebrow-line"></span> DIAGNOSTICS</span><h1>System <em>logs.</em></h1><p>Inspect worker diagnostics and execution events reported by reachable panels.</p></div><div class="heading-actions"><select id="logs-panel" class="compact-select"><option value="">Select panel</option></select><button class="button button-secondary" id="refresh-logs">↻ Refresh logs</button></div></div>
+          <section class="surface-card logs-card"><div class="logs-toolbar"><div><span class="status-dot"></span><strong>WORKER OUTPUT</strong><small id="logs-panel-label">NO PANEL SELECTED</small></div><button class="button button-quiet button-small" id="copy-logs">Copy visible logs</button></div><div id="logs-output" class="logs-output"><div class="logs-empty"><span>⌁</span><strong>No diagnostic stream selected</strong><p>Select an online panel to retrieve its latest worker logs.</p></div></div></section>
+        </section>
+
+        <!-- SETTINGS VIEW -->
+        <section class="page-view" id="view-settings" data-page="settings">
+          <div class="page-heading"><div><span class="eyebrow"><span class="eyebrow-line"></span> WORKSPACE PREFERENCES</span><h1>System <em>settings.</em></h1><p>Manage the local control-plane experience and understand the deployment boundaries.</p></div></div>
+          <div class="settings-layout"><section class="surface-card settings-section"><div class="card-heading"><div><h2>Appearance</h2><p>Adjust the interface theme and visual effects.</p></div></div><div class="setting-row"><div><strong>Color theme</strong><small>Choose the visual mode for this browser.</small></div><div class="theme-choices"><button class="theme-choice" data-set-theme="dark">◐ Dark</button><button class="theme-choice" data-set-theme="light">☼ Light</button></div></div><div class="setting-row"><div><strong>Matrix background</strong><small>Animated background effect behind the workspace.</small></div><label class="switch"><input type="checkbox" id="matrix-toggle" checked><span></span></label></div><div class="setting-row"><div><strong>Reduced motion</strong><small>Reduce animation and glow movement.</small></div><label class="switch"><input type="checkbox" id="motion-toggle"><span></span></label></div></section>
+            <section class="surface-card settings-section"><div class="card-heading"><div><h2>Execution defaults</h2><p>These policies are enforced by each worker.</p></div><span class="live-pill">WORKER POLICY</span></div><div class="setting-row"><div><strong>Maximum concurrent jobs</strong><small>Per panel, not across all panels.</small></div><b class="setting-value">2</b></div><div class="setting-row"><div><strong>Maximum job runtime</strong><small>Hard deadline for navigation and extraction.</small></div><b class="setting-value">180 seconds</b></div><div class="setting-row"><div><strong>Browser engines</strong><small>Puppeteer and Playwright with Chromium.</small></div><b class="setting-value">2 available</b></div><div class="setting-row"><div><strong>Storage location</strong><small>SQLite database on each selected Pterodactyl panel.</small></div><b class="setting-value">Panel-local</b></div></section>
+            <section class="surface-card settings-section"><div class="card-heading"><div><h2>Local panel registry</h2><p>Export or restore your browser's encrypted panel list.</p></div></div><div class="notice-banner notice-info"><span>⌑</span><div><strong>Local-first registry</strong><p>The browser stores an encrypted copy of panel connection details. Your actual jobs and results remain on their Pterodactyl workers. Use an export to move your panel list to another device.</p></div></div><div class="setting-actions"><button class="button button-secondary" id="export-panels">Export encrypted registry</button><label class="button button-quiet file-button" for="import-panels">Import registry<input type="file" id="import-panels" accept="application/json"></label><button class="button button-danger-quiet" id="clear-panels">Remove all local panel records</button></div></section>
+            <section class="surface-card settings-section"><div class="card-heading"><div><h2>Connection boundaries</h2><p>Understand which operations each connection supports.</p></div></div><div class="connection-boundaries"><div><b>SFTP</b><span>Connection tests, directory access and worker file deployment.</span><em>SUPPORTED</em></div><div><b>Worker API</b><span>Authenticated status, job creation, cancellation, logs and results.</span><em>SUPPORTED</em></div><div><b>Pterodactyl Client API</b><span>Actual container start, stop, restart and allocated resource quotas.</span><em>NOT CONFIGURED</em></div></div></section></div>
+        </section>
+
+        <footer class="main-footer"><div><b>DEVZIKKY</b><span>UNIVERSAL SCRAPER</span></div><p>Built for controlled browser automation. Keep your access key private.</p><span class="footer-version">v1.4.0 · MATRIX EDITION</span></footer>
+      </div>
+    </div>
+  </div>
+
+  <!-- ADD PANEL MODAL -->
+  <div class="modal-backdrop" id="add-panel-modal" aria-hidden="true">
+    <section class="modal-dialog modal-wide" role="dialog" aria-modal="true" aria-labelledby="add-panel-title">
+      <div class="modal-header"><div><span class="eyebrow">PANEL REGISTRATION</span><h2 id="add-panel-title">Connect a Pterodactyl panel.</h2><p>Enter SFTP details and the worker's public HTTP(S) URL.</p></div><button class="icon-button modal-close" data-close-modal aria-label="Close">×</button></div>
+      <form id="add-panel-form">
+        <div class="form-section-title"><span>01</span><div><strong>Panel identity</strong><small>How this server appears in your dashboard.</small></div></div>
+        <div class="form-grid"><div class="form-field full-field"><label for="panel-name">PANEL DISPLAY NAME</label><input id="panel-name" name="name" placeholder="e.g. Panel Alpha" required maxlength="60"></div><div class="form-field full-field"><label for="panel-worker-url">WORKER PUBLIC URL</label><input id="panel-worker-url" name="workerUrl" type="url" placeholder="https://worker.example.com" required><small>Must point to the running DEVZIKKY worker and be reachable from Vercel.</small></div></div>
+        <div class="form-section-title"><span>02</span><div><strong>SFTP connection</strong><small>Used only to test access and deploy worker files.</small></div></div>
+        <div class="form-grid"><div class="form-field"><label for="panel-host">SFTP HOST</label><input id="panel-host" name="host" placeholder="sftp.example.com" required></div><div class="form-field"><label for="panel-port">SFTP PORT</label><input id="panel-port" name="port" type="number" min="1" max="65535" value="2022" required></div><div class="form-field"><label for="panel-username">USERNAME</label><input id="panel-username" name="username" placeholder="server-identifier" required></div><div class="form-field"><label for="panel-password">PASSWORD</label><input id="panel-password" name="password" type="password" placeholder="SFTP password" required></div><div class="form-field full-field"><label for="panel-root">WORKER DIRECTORY</label><input id="panel-root" name="workerRoot" value="/devzikky-worker" readonly><small>Deployment uses this fixed directory and preserves panel-specific .env, database, logs and results.</small></div></div>
+        <div class="notice-banner notice-warning modal-notice"><span>⌑</span><div><strong>Verify the SSH host fingerprint</strong><p>The first SFTP test displays an unknown host fingerprint. Verify it with your hosting provider before trusting it. The fingerprint is pinned in your encrypted local panel registry.</p></div></div>
+        <div id="panel-form-message" class="form-message" role="status"></div>
+        <div class="modal-actions"><button class="button button-quiet" type="button" data-close-modal>Cancel</button><button class="button button-primary" type="submit">Save panel <b>↗</b></button></div>
+      </form>
+    </section>
+  </div>
+
+  <!-- HOST FINGERPRINT TRUST MODAL -->
+  <div class="modal-backdrop" id="fingerprint-modal" aria-hidden="true">
+    <section class="modal-dialog" role="dialog" aria-modal="true" aria-labelledby="fingerprint-title"><div class="modal-header"><div><span class="eyebrow">SSH HOST VERIFICATION</span><h2 id="fingerprint-title">Verify this host.</h2><p>Compare this fingerprint with the one supplied by your Pterodactyl host before accepting it.</p></div><button class="icon-button modal-close" data-close-modal aria-label="Close">×</button></div><div class="fingerprint-box"><span>OBSERVED SHA-256 FINGERPRINT</span><code id="observed-fingerprint">Awaiting SFTP test...</code><button class="button button-quiet button-small" id="copy-fingerprint">Copy fingerprint</button></div><div class="notice-banner notice-warning"><span>!</span><div><strong>Do not trust an unverified fingerprint.</strong><p>Accepting a key without checking it can expose your SFTP password and worker files to a man-in-the-middle server.</p></div></div><div class="modal-actions"><button class="button button-quiet" data-close-modal>Cancel</button><button class="button button-primary" id="trust-fingerprint">I verified this fingerprint</button></div></section>
+  </div>
+
+  <!-- JOB DETAIL MODAL -->
+  <div class="modal-backdrop" id="job-detail-modal" aria-hidden="true"><section class="modal-dialog modal-wide" role="dialog" aria-modal="true" aria-labelledby="job-detail-title"><div class="modal-header"><div><span class="eyebrow">JOB INSPECTOR</span><h2 id="job-detail-title">Scraping job details.</h2><p id="job-detail-subtitle">Select a result or execution record.</p></div><button class="icon-button modal-close" data-close-modal aria-label="Close">×</button></div><div id="job-detail-content" class="job-detail-content"></div><div class="modal-actions"><button class="button button-quiet" data-close-modal>Close inspector</button><button class="button button-secondary" id="download-job-result">Download JSON result</button></div></section></div>
+
+  <div id="toast-region" class="toast-region" aria-live="polite" aria-atomic="true"></div>
+  <script type="module" src="/app.js"></script>
+</body>
+</html>

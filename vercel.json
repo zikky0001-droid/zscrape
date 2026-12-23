@@ -1,0 +1,16 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "cleanUrls": true,
+  "functions": {
+    "api/sftp/test.js": {
+      "maxDuration": 25
+    },
+    "api/sftp/deploy.js": {
+      "maxDuration": 60
+    },
+    "api/worker/proxy.js": {
+      "maxDuration": 20
+    }
+  },
+  "outputDirectory": "public"
+}
