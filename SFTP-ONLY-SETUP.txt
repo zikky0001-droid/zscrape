@@ -1,0 +1,44 @@
+DEVZIKKY UNIVERSAL SCRAPER 1.0.0 — SFTP-ONLY MODE
+
+VERCEL ENVIRONMENT
+KEY=<same long random secret configured in the Pterodactyl worker .env>
+
+PTERODACTYL WORKER .env
+KEY=<same long random secret>
+
+WORKER DIRECTORY
+The website's panel form has a Worker Directory field. Enter the SFTP-visible folder that contains package.json and src/server.js.
+Use / when the worker was extracted directly into the Pterodactyl file root (/home/container).
+Use /devzikky-worker only when the worker was extracted into /home/container/devzikky-worker.
+The dashboard also probes the common worker locations and saves the detected SFTP-visible root after it finds a fresh heartbeat.
+
+ONE-TIME INSTALLATION (PTERODACTYL CONSOLE)
+cd /home/container
+npm run setup
+
+STARTUP COMMAND (worker at /home/container)
+npm start
+
+If installed in /home/container/devzikky-worker, run:
+cd /home/container/devzikky-worker && npm run setup
+cd /home/container/devzikky-worker && npm start
+
+The worker watches queue/incoming, reads queue/controls, and writes state/status.json, state/jobs.json, results/<job-id>.json, results/<job-id>/manifest.json and logs/worker.log. The dashboard exchanges signed job/status files over the panel's verified SFTP connection. No public worker URL or inbound worker port is used.
+
+The worker's KEY authenticates and signs job envelopes. Vercel and the worker must use exactly the same value. Use a long random secret (at least 32 characters); rotate it if it was ever included in an uploaded archive or exposed in logs.
+
+The dashboard panel registry is encrypted in this browser's local storage. Export it before clearing browser data or changing devices. There is no external database or persistent Vercel filesystem.
+
+SFTP host keys must be independently verified and pinned. Never accept an unverified fingerprint. SFTP cannot start, stop or restart a powered-off Pterodactyl container; those operations require the Pterodactyl Client API or the panel itself.
+
+The browser engine supports GET/POST requests, page navigation, text/HTML/link extraction, CSS selector extraction, optional page-context extraction scripts, screenshots, per-job JSON artifacts and ZIP bundles. No scraper can guarantee every site will work; authentication, CAPTCHAs, bot challenges, site restrictions, dynamic rendering and network policies may limit results. Use only sites you are authorized to access.
+
+
+IMPORTANT BROWSER INSTALLATION
+The normal Pterodactyl startup command can run npm install and npm start, but this does not guarantee that Chromium binaries are installed. Run npm run setup once after uploading/updating the worker. This installs packages, downloads browser builds, checks executable paths, runs launch tests, and checks SQLite/results.
+
+FIRST SCRAPE TEST
+Open Scraper Studio. The target URL field is near the top of the form. Run Example.com smoke test for a baseline. To test Google manually, enter https://www.google.com in the target URL field and click Launch scraping job. Google may return consent, challenge, or restricted content; the test records what the browser can access and does not bypass site protections.
+
+HEARTBEAT DIAGNOSTICS
+The worker publishes both state/status.json and state/heartbeat.json every few seconds. The website checks both files over the verified SFTP connection and returns the SFTP directories it checked if no heartbeat is found.
