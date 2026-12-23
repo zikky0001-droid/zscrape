@@ -17,5 +17,9 @@
   },
   "devDependencies": {
     "vercel": "^69.8.0"
+  },
+  "allowScripts": {
+    "ssh2": true,
+    "cpu-features": true
   }
 }

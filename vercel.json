@@ -8,8 +8,8 @@
     "api/sftp/deploy.js": {
       "maxDuration": 60
     },
-    "api/worker/proxy.js": {
-      "maxDuration": 20
+    "api/sftp/bridge.js": {
+      "maxDuration": 25
     }
   },
   "outputDirectory": "public"

@@ -229,8 +229,7 @@ async function addPanel(event) {
   const panel = {
     id: randomId(),
     name: String(form.get('name') || '').trim(),
-    workerUrl: String(form.get('workerUrl') || '').trim().replace(/\/$/, ''),
-    host: String(form.get('host') || '').trim(),
+        host: String(form.get('host') || '').trim(),
     port: Number(form.get('port') || 2022),
     username: String(form.get('username') || '').trim(),
     password: String(form.get('password') || ''),
@@ -242,17 +241,15 @@ async function addPanel(event) {
     resourceSnapshot: null
   };
   try {
-    const worker = new URL(panel.workerUrl);
-    if (!['https:', 'http:'].includes(worker.protocol)) throw new Error('Worker URL must use HTTP or HTTPS.');
     if (panel.port < 1 || panel.port > 65535) throw new Error('SFTP port is invalid.');
-    if (!panel.name || !panel.host || !panel.username || !panel.password) throw new Error('Complete all required panel fields.');
+    if (!panel.name || !panel.host || !panel.username || !panel.password) throw new Error('Complete all required SFTP fields.');
     state.panels.push(panel);
     await saveRegistry();
     closeModal('add-panel-modal');
     formElement.reset();
     $('#panel-port').value = '2022';
     renderAll();
-    notice(`Panel ${panel.name} saved in this browser's encrypted local registry. Test SFTP and worker access next.`, 'success');
+    notice(`Panel ${panel.name} saved in this browser's encrypted local registry. Test SFTP and worker files next.`, 'success');
     await checkPanel(panel.id);
   } catch (error) {
     $('#panel-form-message').textContent = error.message;
@@ -318,10 +315,16 @@ async function trustFingerprint() {
 }
 
 async function workerRequest(panel, workerPath, method = 'GET', payload = {}, limit = 100) {
-  return api('/api/worker/proxy', {
-    method: 'POST',
-    body: JSON.stringify({ panel: { workerUrl: panel.workerUrl }, path: workerPath, workerMethod: method, payload, limit })
-  });
+  let action='status', body={};
+  if (workerPath === '/v1/status') action='status';
+  else if (workerPath === '/v1/jobs' && method === 'GET') action='jobs';
+  else if (workerPath === '/v1/jobs' && method === 'POST') { action='create'; body.payload={id:randomId(),...payload}; }
+  else if (workerPath.startsWith('/v1/jobs/') && workerPath.endsWith('/cancel')) { action='cancel'; body.id=workerPath.split('/')[3]; }
+  else if (workerPath.startsWith('/v1/jobs/') && workerPath.endsWith('/retry')) { action='retry'; body.id=workerPath.split('/')[3]; }
+  else if (workerPath.startsWith('/v1/jobs/')) { action='job'; body.id=workerPath.split('/')[3]; }
+  else if (workerPath === '/v1/logs') action='logs';
+  else throw new Error('Unsupported panel operation.');
+  return api('/api/sftp/bridge',{method:'POST',body:JSON.stringify({action,panel:{host:panel.host,port:panel.port,username:panel.username,password:panel.password,hostFingerprint:panel.hostFingerprint},...body})});
 }
 
 async function checkPanel(id) {
@@ -331,7 +334,7 @@ async function checkPanel(id) {
   renderAll();
   try {
     const status = await workerRequest(panel, '/v1/status', 'GET');
-    panel.workerStatus = 'online';
+    panel.workerStatus = status.status === 'online' ? 'online' : 'offline';
     panel.resourceSnapshot = status;
     panel.lastChecked = new Date().toISOString();
     panel.workerVersion = status.version;
@@ -373,7 +376,7 @@ async function refreshAll() {
   try {
     const panelResults = await Promise.allSettled(state.panels.map(async panel => {
       const status = await workerRequest(panel, '/v1/status', 'GET');
-      panel.workerStatus = 'online';
+      panel.workerStatus = status.status === 'online' ? 'online' : 'offline';
       panel.resourceSnapshot = status;
       panel.queueSnapshot = status.concurrency;
       panel.lastChecked = new Date().toISOString();
@@ -407,7 +410,7 @@ function selectedPanel() { return getPanel($('#job-panel').value); }
 async function submitJob(urlOverride = '') {
   const panel = selectedPanel();
   if (!panel) throw new Error('Add and select an online panel first.');
-  if (panel.workerStatus !== 'online') throw new Error('The selected worker is not online. Check its URL, allocation and KEY.');
+  if (panel.workerStatus !== 'online') throw new Error('The selected panel worker is not reporting online through SFTP. Check the server, worker process and KEY.');
   const url = urlOverride || $('#job-url').value.trim();
   const payload = {
     url,
@@ -580,7 +583,7 @@ function renderPanelMini(panel) {
   const online = panel.workerStatus === 'online';
   return `<article class="panel-mini-card">
     <div class="panel-mini-head"><strong>${safeText(panel.name)}</strong><span class="status-badge ${online ? 'online' : panel.workerStatus === 'offline' ? 'offline' : 'unknown'}">${safeText(statusLabel(panel.workerStatus))}</span></div>
-    <p class="panel-mini-host">${safeText(panel.host)}:${safeText(panel.port)} · ${safeText(panel.workerUrl)}</p>
+    <p class="panel-mini-host">${safeText(panel.host)}:${safeText(panel.port)} · SFTP file bridge</p>
     <div class="mini-resource"><div class="mini-resource-head"><span>WORKER MEMORY (PROCESS RSS)</span><b>${safeText(memoryLabel)}</b></div></div>
     <div class="mini-resource"><div class="mini-resource-head"><span>VISIBLE FILESYSTEM MOUNT</span><b>${safeText(diskLabel)}</b></div><div class="resource-track"><i style="width:${diskPercent}%"></i></div></div>
     <div class="mini-resource-head"><span>JOB SLOTS</span><b>${safeText(queue.active ?? '—')} / ${safeText(queue.maximum ?? 2)} · ${safeText(queue.queue?.queued ?? '—')} queued</b></div>
@@ -599,7 +602,7 @@ function renderPanels() {
   const query = ($('#panel-search')?.value || '').toLowerCase();
   const filter = $('#panel-status-filter')?.value || 'all';
   const visible = state.panels.filter(panel => {
-    const matchesQuery = `${panel.name} ${panel.host} ${panel.workerUrl}`.toLowerCase().includes(query);
+    const matchesQuery = `${panel.name} ${panel.host}`.toLowerCase().includes(query);
     const matchesStatus = filter === 'all' || (filter === 'online' ? panel.workerStatus === 'online' : filter === 'offline' ? panel.workerStatus !== 'online' && panel.workerStatus !== 'untested' : panel.workerStatus === 'untested');
     return matchesQuery && matchesStatus;
   });
